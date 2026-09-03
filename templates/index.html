@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartBudgetTracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 2rem; }
+        h1 { font-size: 2.5rem; margin-bottom: 0.5rem; background: linear-gradient(135deg, #10b981, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .subtitle { color: #94a3b8; margin-bottom: 2rem; }
+        .card { background: #1e293b; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; border: 1px solid #334155; }
+        .card h2 { font-size: 1.25rem; margin-bottom: 1rem; color: #f1f5f9; }
+        .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 0.875rem; color: #94a3b8; margin-bottom: 0.25rem; }
+        .form-group input, .form-group select { padding: 0.75rem; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #e2e8f0; font-size: 1rem; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #10b981; }
+        button { padding: 0.75rem 1.5rem; border-radius: 8px; border: none; background: linear-gradient(135deg, #10b981, #059669); color: white; font-size: 1rem; font-weight: 600; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4); }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #334155; }
+        th { color: #94a3b8; font-size: 0.875rem; text-transform: uppercase; }
+        .income { color: #10b981; }
+        .expense { color: #ef4444; }
+        .budgets-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .budget-card { background: #0f172a; padding: 1rem; border-radius: 8px; border: 1px solid #475569; }
+        .budget-card .month { font-weight: 600; color: #3b82f6; }
+        .budget-card .amount { font-size: 1.25rem; margin-top: 0.25rem; }
+        a { color: #3b82f6; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>SmartBudgetTracker</h1>
+        <p class="subtitle">Personal budget tracking made simple</p>
+
+        <!-- Add Transaction Form -->
+        <div class="card">
+            <h2>Add Transaction</h2>
+            <form action="/add-transaction" method="post">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="date">Date</label>
+                        <input type="date" id="date" name="date" required value="{{ today }}">
+                    </div>
+                    <div class="form-group">
+                        <label for="category">Category</label>
+                        <select id="category" name="category" required>
+                            <option value="food">Food</option>
+                            <option value="transport">Transport</option>
+                            <option value="bills">Bills</option>
+                            <option value="income">Income</option>
+                            <option value="entertainment">Entertainment</option>
+                            <option value="shopping">Shopping</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="amount">Amount</label>
+                        <input type="number" id="amount" name="amount" step="0.01" required placeholder="Positive for income, negative for expense">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group" style="grid-column: span 2;">
+                        <label for="description">Description</label>
+                        <input type="text" id="description" name="description" placeholder="Optional description">
+                    </div>
+                    <div class="form-group" style="display: flex; align-items: flex-end;">
+                        <button type="submit">Add Transaction</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Set Budget Form -->
+        <div class="card">
+            <h2>Set Monthly Budget</h2>
+            <form action="/edit-budget" method="post">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="month">Month</label>
+                        <input type="month" id="month" name="month" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="budget_amount">Budget Amount</label>
+                        <input type="number" id="budget_amount" name="amount" step="0.01" required placeholder="Monthly budget">
+                    </div>
+                    <div class="form-group" style="display: flex; align-items: flex-end;">
+                        <button type="submit">Save Budget</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Monthly Budgets -->
+        {% if budgets %}
+        <div class="card">
+            <h2>Monthly Budgets</h2>
+            <div class="budgets-grid">
+                {% for budget in budgets %}
+                <a href="/summary/{{ budget.month }}" class="budget-card">
+                    <div class="month">{{ budget.month }}</div>
+                    <div class="amount">${{ "%.2f"|format(budget.amount) }}</div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Recent Transactions -->
+        <div class="card">
+            <h2>Recent Transactions</h2>
+            {% if transactions %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td>{{ t.date }}</td>
+                        <td>{{ t.category }}</td>
+                        <td>{{ t.description or '-' }}</td>
+                        <td class="{{ 'income' if t.amount > 0 else 'expense' }}">
+                            {{ '+' if t.amount > 0 else '' }}${{ "%.2f"|format(t.amount) }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color: #64748b; text-align: center; padding: 2rem;">No transactions yet. Add your first one above!</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Summary - SmartBudgetTracker</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.6; }
+        .container { max-width: 1000px; margin: 0 auto; padding: 2rem; }
+        h1 { font-size: 2rem; margin-bottom: 0.5rem; background: linear-gradient(135deg, #10b981, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .back { color: #3b82f6; text-decoration: none; margin-bottom: 1rem; display: inline-block; }
+        .back:hover { text-decoration: underline; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+        .stat-card { background: #1e293b; border-radius: 12px; padding: 1.5rem; border: 1px solid #334155; text-align: center; }
+        .stat-card .label { font-size: 0.875rem; color: #94a3b8; text-transform: uppercase; }
+        .stat-card .value { font-size: 2rem; font-weight: 700; margin-top: 0.5rem; }
+        .stat-card.income .value { color: #10b981; }
+        .stat-card.expense .value { color: #ef4444; }
+        .stat-card.remaining .value { color: #3b82f6; }
+        .stat-card.budget .value { color: #f59e0b; }
+        .card { background: #1e293b; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; border: 1px solid #334155; }
+        .card h2 { font-size: 1.25rem; margin-bottom: 1rem; color: #f1f5f9; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #334155; }
+        th { color: #94a3b8; font-size: 0.875rem; text-transform: uppercase; }
+        .income { color: #10b981; }
+        .expense { color: #ef4444; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back">&larr; Back to Dashboard</a>
+        <h1>Summary for {{ month }}</h1>
+
+        <div class="stats">
+            <div class="stat-card income">
+                <div class="label">Total Income</div>
+                <div class="value">${{ "%.2f"|format(income) }}</div>
+            </div>
+            <div class="stat-card expense">
+                <div class="label">Total Expenses</div>
+                <div class="value">${{ "%.2f"|format(expenses) }}</div>
+            </div>
+            <div class="stat-card remaining">
+                <div class="label">Remaining</div>
+                <div class="value">${{ "%.2f"|format(remaining) }}</div>
+            </div>
+            {% if budget_amount > 0 %}
+            <div class="stat-card budget">
+                <div class="label">Monthly Budget</div>
+                <div class="value">${{ "%.2f"|format(budget_amount) }}</div>
+            </div>
+            <div class="stat-card budget">
+                <div class="label">Budget Left</div>
+                <div class="value">${{ "%.2f"|format(remaining_budget) }}</div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>Transactions</h2>
+            {% if transactions %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Category</th>
+                        <th>Description</th>
+                        <th>Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in transactions %}
+                    <tr>
+                        <td>{{ t.date }}</td>
+                        <td>{{ t.category }}</td>
+                        <td>{{ t.description or '-' }}</td>
+                        <td class="{{ 'income' if t.amount > 0 else 'expense' }}">
+                            {{ '+' if t.amount > 0 else '' }}${{ "%.2f"|format(t.amount) }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color: #64748b; text-align: center; padding: 2rem;">No transactions for this month.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
