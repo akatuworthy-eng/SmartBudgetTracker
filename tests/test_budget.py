@@ -147,3 +147,30 @@ def test_monthly_summary_page(client):
     response = client.get("/summary/2024-01")
     assert response.status_code == 200
     assert b"2024-01" in response.content
+
+
+def test_add_transaction_rejects_invalid_date(client):
+    response = client.post(
+        "/add-transaction",
+        data={"date": "not-a-date", "category": "food", "amount": -10},
+        follow_redirects=False,
+    )
+    assert response.status_code == 422
+
+
+def test_add_transaction_rejects_non_finite_amount(client):
+    response = client.post(
+        "/add-transaction",
+        data={"date": "2024-01-15", "category": "food", "amount": "nan"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 422
+
+
+def test_edit_budget_rejects_negative_amount(client):
+    response = client.post(
+        "/edit-budget",
+        data={"month": "2024-01", "amount": -100},
+        follow_redirects=False,
+    )
+    assert response.status_code == 422

@@ -3,10 +3,11 @@ SmartBudgetTracker - A personal budget tracking application
 FastAPI backend with SQLite storage
 """
 
-from fastapi import FastAPI, Request, Form
+from fastapi import FastAPI, Request, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 import sqlite3
+import math
 from datetime import datetime
 from pathlib import Path
 
@@ -78,6 +79,16 @@ async def add_transaction(
     description: str = Form("")
 ):
     """Add a new transaction"""
+    try:
+        datetime.strptime(date, "%Y-%m-%d")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="date must use YYYY-MM-DD format")
+    category = category.strip()
+    if not category:
+        raise HTTPException(status_code=422, detail="category must not be empty")
+    if not math.isfinite(amount):
+        raise HTTPException(status_code=422, detail="amount must be a finite number")
+
     conn = get_db()
     conn.execute(
         "INSERT INTO transactions (date, category, amount, description) VALUES (?, ?, ?, ?)",
@@ -91,6 +102,13 @@ async def add_transaction(
 @app.post("/edit-budget")
 async def edit_budget(month: str = Form(...), amount: float = Form(...)):
     """Create or update monthly budget"""
+    try:
+        datetime.strptime(month, "%Y-%m")
+    except ValueError:
+        raise HTTPException(status_code=422, detail="month must use YYYY-MM format")
+    if not math.isfinite(amount) or amount < 0:
+        raise HTTPException(status_code=422, detail="budget amount must be a finite, non-negative number")
+
     conn = get_db()
     conn.execute(
         "INSERT OR REPLACE INTO budgets (month, amount) VALUES (?, ?)",
